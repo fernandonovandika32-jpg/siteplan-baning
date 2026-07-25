@@ -277,26 +277,6 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="detail-item">
-          <strong>Pengaturan Firebase</strong>
-          <div class="firebase-grid">
-            <input id="firebaseApiKey" class="firebase-input" type="text" placeholder="API Key" />
-            <input id="firebaseAuthDomain" class="firebase-input" type="text" placeholder="Auth Domain" />
-            <input id="firebaseDatabaseUrl" class="firebase-input" type="text" placeholder="Database URL" />
-            <input id="firebaseProjectId" class="firebase-input" type="text" placeholder="Project ID" />
-            <input id="firebaseStorageBucket" class="firebase-input" type="text" placeholder="Storage Bucket" />
-            <input id="firebaseMessagingSenderId" class="firebase-input" type="text" placeholder="Messaging Sender ID" />
-            <input id="firebaseAppId" class="firebase-input" type="text" placeholder="App ID" />
-          </div>
-          <div class="status-controls">
-            <button id="saveFirebaseConfigBtn" class="save-btn">Simpan Konfigurasi</button>
-            <button id="resetFirebaseConfigBtn" class="status-btn">Reset</button>
-          </div>
-          <div id="firebaseStatus" class="status-note">Status: mode lokal</div>
-          <div class="status-note">Jika masih kosong, aktifkan Realtime Database dan atur rules baca/tulis menjadi true untuk uji coba.</div>
-        </div>
-      </div>
 
       <div class="card">
         <div class="detail">
@@ -330,7 +310,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database-compat.js"></script>
     <script>
       const STORAGE_KEY = 'siteplan-lot-data';
-      const FIREBASE_CONFIG_STORAGE_KEY = 'siteplan-firebase-config';
       const DEFAULT_FIREBASE_CONFIG = {
         apiKey: 'AIzaSyCv7YDjX0vC4zR2-Ld0CmThyr4iLg_btUg',
         authDomain: 'siteplan-baning.firebaseapp.com',
@@ -407,18 +386,9 @@
       const descInput = document.getElementById('descInput');
       const statusButtons = document.querySelectorAll('.status-btn');
       const saveDetailsBtn = document.getElementById('saveDetailsBtn');
-      const saveFirebaseConfigBtn = document.getElementById('saveFirebaseConfigBtn');
-      const resetFirebaseConfigBtn = document.getElementById('resetFirebaseConfigBtn');
       const firebaseStatusEl = document.getElementById('firebaseStatus');
-      const firebaseApiKeyInput = document.getElementById('firebaseApiKey');
-      const firebaseAuthDomainInput = document.getElementById('firebaseAuthDomain');
-      const firebaseDatabaseUrlInput = document.getElementById('firebaseDatabaseUrl');
-      const firebaseProjectIdInput = document.getElementById('firebaseProjectId');
-      const firebaseStorageBucketInput = document.getElementById('firebaseStorageBucket');
-      const firebaseMessagingSenderIdInput = document.getElementById('firebaseMessagingSenderId');
-      const firebaseAppIdInput = document.getElementById('firebaseAppId');
       let selectedLotId = 'A1';
-      let firebaseConfig = loadFirebaseConfig();
+      let firebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
       let firebaseApp = null;
       let firebaseDb = null;
       let firebaseAuth = null;
@@ -426,33 +396,7 @@
       let firebaseReady = false;
 
       function loadFirebaseConfig() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY) || 'null');
-          if (saved) {
-            return { ...DEFAULT_FIREBASE_CONFIG, ...saved };
-          }
-        } catch (error) {
-          console.warn('Unable to load Firebase config:', error);
-        }
-
-        const initialConfig = { ...DEFAULT_FIREBASE_CONFIG };
-        localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(initialConfig));
-        return initialConfig;
-      }
-
-      function saveFirebaseConfig(config) {
-        localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(config));
-        firebaseConfig = { ...DEFAULT_FIREBASE_CONFIG, ...config };
-      }
-
-      function populateFirebaseForm() {
-        firebaseApiKeyInput.value = firebaseConfig.apiKey || '';
-        firebaseAuthDomainInput.value = firebaseConfig.authDomain || '';
-        firebaseDatabaseUrlInput.value = firebaseConfig.databaseURL || '';
-        firebaseProjectIdInput.value = firebaseConfig.projectId || '';
-        firebaseStorageBucketInput.value = firebaseConfig.storageBucket || '';
-        firebaseMessagingSenderIdInput.value = firebaseConfig.messagingSenderId || '';
-        firebaseAppIdInput.value = firebaseConfig.appId || '';
+        return { ...DEFAULT_FIREBASE_CONFIG };
       }
 
       function initFirebase() {
@@ -703,30 +647,8 @@
 
       saveDetailsBtn.addEventListener('click', saveSelectedLotDetails);
 
-      populateFirebaseForm();
       applyStoredData(getStoredData());
       initFirebase();
-
-      saveFirebaseConfigBtn.addEventListener('click', () => {
-        const config = {
-          apiKey: firebaseApiKeyInput.value.trim(),
-          authDomain: firebaseAuthDomainInput.value.trim(),
-          databaseURL: firebaseDatabaseUrlInput.value.trim(),
-          projectId: firebaseProjectIdInput.value.trim(),
-          storageBucket: firebaseStorageBucketInput.value.trim(),
-          messagingSenderId: firebaseMessagingSenderIdInput.value.trim(),
-          appId: firebaseAppIdInput.value.trim()
-        };
-        saveFirebaseConfig(config);
-        initFirebase();
-      });
-
-      resetFirebaseConfigBtn.addEventListener('click', () => {
-        localStorage.removeItem(FIREBASE_CONFIG_STORAGE_KEY);
-        firebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
-        populateFirebaseForm();
-        initFirebase();
-      });
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
