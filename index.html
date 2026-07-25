@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <title>Siteplan Mobile</title>
+    <style>
+      :root {
+        --bg: #f4f8ff;
+        --card: #ffffff;
+        --text: #10223d;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --accent-soft: #dbeafe;
+        --warning: #f59e0b;
+        --danger: #dc2626;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+        background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+        color: var(--text);
+      }
+
+      .app {
+        min-height: 100vh;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .header {
+        background: linear-gradient(135deg, var(--accent) 0%, #1d4ed8 100%);
+        color: white;
+        border-radius: 20px;
+        padding: 16px;
+        box-shadow: 0 12px 28px rgba(37, 99, 235, 0.25);
+      }
+
+      .header h1 {
+        margin: 0 0 6px;
+        font-size: 1.15rem;
+      }
+
+      .header p {
+        margin: 0;
+        font-size: 0.9rem;
+        opacity: 0.95;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+      .map-wrap {
+        overflow: auto;
+        border-radius: 16px;
+        background: #f8fafc;
+        padding: 8px;
+      }
+
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        touch-action: manipulation;
+      }
+
+      .lot {
+        cursor: pointer;
+        transition: fill 180ms ease, stroke 180ms ease, stroke-width 180ms ease, opacity 180ms ease;
+      }
+
+      .lot:hover {
+        opacity: 0.95;
+      }
+
+      .lot.is-active {
+        filter: none;
+      }
+
+      .detail {
+        display: grid;
+        gap: 8px;
+      }
+
+      .detail-item {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 10px;
+      }
+
+      .detail-item strong { display: block; margin-bottom: 4px; }
+      .pill {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .pill.available { background: #dcfce7; color: #166534; }
+      .pill.reserved { background: #fef3c7; color: #92400e; }
+      .pill.sold { background: #fee2e2; color: #991b1b; }
+
+      .status-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .status-btn {
+        border: none;
+        border-radius: 999px;
+        padding: 8px 12px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        color: #334155;
+        background: #e2e8f0;
+      }
+
+      .status-btn.active {
+        box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.12);
+        transform: translateY(-1px);
+      }
+
+      .status-btn.available { background: #dcfce7; color: #166534; }
+      .status-btn.reserved { background: #fef3c7; color: #92400e; }
+      .status-btn.sold { background: #fee2e2; color: #991b1b; }
+
+      .status-note {
+        margin-top: 8px;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+
+      .detail-input,
+      .detail-textarea,
+      .firebase-input {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font: inherit;
+        color: var(--text);
+        background: #fff;
+      }
+
+      .detail-textarea {
+        min-height: 72px;
+        resize: vertical;
+      }
+
+      .firebase-grid {
+        display: grid;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .save-btn {
+        margin-top: 8px;
+        border: none;
+        border-radius: 999px;
+        padding: 8px 12px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        background: var(--accent);
+        color: white;
+      }
+
+      @media (max-width: 480px) {
+        .app { padding: 12px; }
+        .header { padding: 14px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="header">
+        <h1>Siteplan Mobile</h1>
+        <p>GSM.</p>
+      </div>
+
+      <div class="card">
+        <div class="legend">
+          <span><i class="dot" style="background:#16a34a"></i> Tersedia</span>
+          <span><i class="dot" style="background:#f59e0b"></i> Dipesan</span>
+          <span><i class="dot" style="background:#dc2626"></i> Terjual</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="map-wrap">
+          <svg viewBox="0 0 1020 721" aria-label="Siteplan kavling mobile">
+            <g id="g1">
+              <rect class="lot" id="A1" width="43.423" height="69.387" x="671.337" y="596.629" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A2" width="43.423" height="69.387" x="627.460" y="596.665" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A3" width="43.423" height="69.387" x="583.565" y="596.516" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E11" width="43.423" height="69.387" x="378.097" y="598.364" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E10" width="43.423" height="69.387" x="334.220" y="598.400" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E9" width="43.423" height="69.387" x="290.324" y="598.252" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B1" width="43.423" height="69.387" x="670.259" y="513.299" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B2" width="43.423" height="69.387" x="626.442" y="513.357" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B3" width="43.423" height="69.387" x="582.512" y="513.469" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A4" width="43.423" height="69.387" x="670.175" y="443.152" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A5" width="43.423" height="69.387" x="626.358" y="443.211" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A6" width="43.423" height="69.387" x="582.428" y="443.322" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B4" width="43.423" height="69.387" x="670.001" y="360.790" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B5" width="43.423" height="69.387" x="626.184" y="360.848" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B6" width="43.423" height="69.387" x="582.254" y="360.960" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A9" width="43.423" height="65.058" x="-273.553" y="647.644" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A8" width="43.423" height="65.058" x="-317.370" y="647.698" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A7" width="43.423" height="65.058" x="-361.300" y="647.803" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A12" width="43.423" height="65.058" x="-141.931" y="647.390" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A13" width="43.423" height="65.058" x="-97.749" y="647.279" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A11" width="43.423" height="65.058" x="-185.748" y="647.445" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="A10" width="43.423" height="65.058" x="-229.677" y="647.549" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B9" width="43.423" height="65.058" x="-273.671" y="581.896" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B8" width="43.423" height="65.058" x="-317.488" y="581.951" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B7" width="43.423" height="65.058" x="-361.417" y="582.055" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B12" width="43.423" height="65.058" x="-142.048" y="581.642" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B11" width="43.423" height="65.058" x="-185.865" y="581.697" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="B10" width="43.423" height="65.058" x="-229.795" y="581.802" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C6" width="43.423" height="65.058" x="-430.254" y="502.897" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C5" width="43.423" height="65.058" x="-474.070" y="502.952" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C9" width="43.423" height="65.058" x="-298.631" y="502.643" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C8" width="43.423" height="65.058" x="-342.448" y="502.698" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C7" width="43.423" height="65.058" x="-386.377" y="502.803" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E2" width="43.423" height="65.058" x="-539.029" y="356.501" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E1" width="43.423" height="65.058" x="-582.846" y="356.555" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E5" width="43.423" height="65.058" x="-407.407" y="356.247" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E4" width="43.423" height="65.058" x="-451.224" y="356.302" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E3" width="43.423" height="65.058" x="-495.153" y="356.406" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E7" width="43.423" height="65.058" x="-539.248" y="290.410" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E6" width="43.423" height="65.058" x="-583.065" y="290.465" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E12" width="43.423" height="65.058" x="-582.476" y="210.807" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="E8" width="43.423" height="65.058" x="-495.372" y="290.316" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D6" width="43.423" height="65.058" x="-430.312" y="437.199" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D5" width="43.423" height="65.058" x="-474.129" y="437.253" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D8" width="43.423" height="65.058" x="-342.507" y="436.999" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D7" width="43.423" height="65.058" x="-386.436" y="437.104" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C2" width="43.423" height="65.058" x="-624.250" y="503.337" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C1" width="43.423" height="65.058" x="-668.066" y="503.392" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C4" width="43.423" height="65.058" x="-536.444" y="503.138" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="C3" width="43.423" height="65.058" x="-580.373" y="503.243" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D2" width="43.423" height="65.058" x="-624.570" y="437.593" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D1" width="43.423" height="65.058" x="-668.386" y="437.647" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D4" width="43.423" height="65.058" x="-536.764" y="437.394" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+              <rect class="lot" id="D3" width="43.423" height="65.058" x="-580.693" y="437.498" transform="matrix(-0.00127094,-0.99999919,0.99999895,-0.0014457,0,0)" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="detail-item">
+          <strong>Pengaturan Firebase</strong>
+          <div class="firebase-grid">
+            <input id="firebaseApiKey" class="firebase-input" type="text" placeholder="API Key" />
+            <input id="firebaseAuthDomain" class="firebase-input" type="text" placeholder="Auth Domain" />
+            <input id="firebaseDatabaseUrl" class="firebase-input" type="text" placeholder="Database URL" />
+            <input id="firebaseProjectId" class="firebase-input" type="text" placeholder="Project ID" />
+            <input id="firebaseStorageBucket" class="firebase-input" type="text" placeholder="Storage Bucket" />
+            <input id="firebaseMessagingSenderId" class="firebase-input" type="text" placeholder="Messaging Sender ID" />
+            <input id="firebaseAppId" class="firebase-input" type="text" placeholder="App ID" />
+          </div>
+          <div class="status-controls">
+            <button id="saveFirebaseConfigBtn" class="save-btn">Simpan Konfigurasi</button>
+            <button id="resetFirebaseConfigBtn" class="status-btn">Reset</button>
+          </div>
+          <div id="firebaseStatus" class="status-note">Status: mode lokal</div>
+          <div class="status-note">Jika masih kosong, aktifkan Realtime Database dan atur rules baca/tulis menjadi true untuk uji coba.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="detail">
+          <div class="detail-item"><strong>Nama</strong><span id="name">A1</span></div>
+          <div class="detail-item"><strong>Status</strong><span id="status"></span></div>
+          <div class="detail-item">
+            <strong>Ubah Status</strong>
+            <div class="status-controls">
+              <button class="status-btn available" data-status="Tersedia">Tersedia</button>
+              <button class="status-btn reserved" data-status="Dipesan">Dipesan</button>
+              <button class="status-btn sold" data-status="Terjual">Terjual</button>
+            </div>
+            <div class="status-note">Perubahan tersimpan di browser ini.</div>
+          </div>
+          <div class="detail-item">
+            <strong>Harga</strong>
+            <input id="hargaInput" class="detail-input" type="text" placeholder="Masukkan harga" />
+          </div>
+          <div class="detail-item"><strong>Luas</strong><span id="luas"></span></div>
+          <div class="detail-item">
+            <strong>Deskripsi</strong>
+            <textarea id="descInput" class="detail-textarea" placeholder="Masukkan deskripsi"></textarea>
+            <button id="saveDetailsBtn" class="save-btn">Simpan Perubahan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database-compat.js"></script>
+    <script>
+      const STORAGE_KEY = 'siteplan-lot-data';
+      const FIREBASE_CONFIG_STORAGE_KEY = 'siteplan-firebase-config';
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyCv7YDjX0vC4zR2-Ld0CmThyr4iLg_btUg',
+        authDomain: 'siteplan-baning.firebaseapp.com',
+        databaseURL: 'https://siteplan-baning-default-rtdb.firebaseio.com',
+        projectId: 'siteplan-baning',
+        storageBucket: 'siteplan-baning.firebasestorage.app',
+        messagingSenderId: '515749603865',
+        appId: '1:515749603865:web:6dd9b326b369bb8bc6d888',
+        measurementId: 'G-EL1KB2DLQ0'
+      };
+
+      const lotInfo = {
+        A1: { name: 'A1', status: 'Tersedia', harga: 'Rp 430.000.000', luas: '150 m²', desc: 'Kavling dekat gerbang utama.' },
+        A2: { name: 'A2', status: 'Dipesan', harga: 'Rp 425.000.000', luas: '150 m²', desc: 'Akses jalan nyaman.' },
+        A3: { name: 'A3', status: 'Tersedia', harga: 'Rp 435.000.000', luas: '150 m²', desc: 'Cocok untuk rumah 2 lantai.' },
+        E11: { name: 'E11', status: 'Tersedia', harga: 'Rp 410.000.000', luas: '150 m²', desc: 'Dekat area sirkulasi.' },
+        E10: { name: 'E10', status: 'Dipesan', harga: 'Rp 412.000.000', luas: '150 m²', desc: 'Mudah dijangkau dari pagar.' },
+        E9: { name: 'E9', status: 'Tersedia', harga: 'Rp 418.000.000', luas: '150 m²', desc: 'Cocok untuk hunian keluarga.' },
+        B1: { name: 'B1', status: 'Terjual', harga: 'Rp 405.000.000', luas: '150 m²', desc: 'Sudah terjual.' },
+        B2: { name: 'B2', status: 'Tersedia', harga: 'Rp 420.000.000', luas: '150 m²', desc: 'Posisi seimbang antara akses dan privasi.' },
+        B3: { name: 'B3', status: 'Dipesan', harga: 'Rp 423.000.000', luas: '150 m²', desc: 'Dekat area taman.' },
+        A4: { name: 'A4', status: 'Tersedia', harga: 'Rp 431.000.000', luas: '150 m²', desc: 'Akses kendaraan lancar.' },
+        A5: { name: 'A5', status: 'Tersedia', harga: 'Rp 428.000.000', luas: '150 m²', desc: 'Pemandangan terbuka.' },
+        A6: { name: 'A6', status: 'Dipesan', harga: 'Rp 427.000.000', luas: '150 m²', desc: 'Cocok desain modern.' },
+        B4: { name: 'B4', status: 'Tersedia', harga: 'Rp 419.000.000', luas: '150 m²', desc: 'Tenang untuk keluarga.' },
+        B5: { name: 'B5', status: 'Terjual', harga: 'Rp 416.000.000', luas: '150 m²', desc: 'Sudah terjual.' },
+        B6: { name: 'B6', status: 'Tersedia', harga: 'Rp 421.000.000', luas: '150 m²', desc: 'Strategis dan nyaman.' },
+        A9: { name: 'A9', status: 'Tersedia', harga: 'Rp 438.000.000', luas: '150 m²', desc: 'Luasan cukup baik.' },
+        A8: { name: 'A8', status: 'Dipesan', harga: 'Rp 432.000.000', luas: '150 m²', desc: 'Dekat jalan utama.' },
+        A7: { name: 'A7', status: 'Tersedia', harga: 'Rp 434.000.000', luas: '150 m²', desc: 'Lebih lega untuk desain rumah.' },
+        A12: { name: 'A12', status: 'Tersedia', harga: 'Rp 440.000.000', luas: '150 m²', desc: 'Bagus untuk rumah modern.' },
+        A13: { name: 'A13', status: 'Dipesan', harga: 'Rp 437.000.000', luas: '150 m²', desc: 'Potensi rumah 2 lantai.' },
+        A11: { name: 'A11', status: 'Tersedia', harga: 'Rp 436.000.000', luas: '150 m²', desc: 'Tenang untuk keluarga.' },
+        A10: { name: 'A10', status: 'Terjual', harga: 'Rp 433.000.000', luas: '150 m²', desc: 'Sudah terjual.' },
+        B9: { name: 'B9', status: 'Tersedia', harga: 'Rp 439.000.000', luas: '150 m²', desc: 'Cocok untuk halaman belakang.' },
+        B8: { name: 'B8', status: 'Tersedia', harga: 'Rp 441.000.000', luas: '150 m²', desc: 'Dekat fasilitas umum.' },
+        B7: { name: 'B7', status: 'Dipesan', harga: 'Rp 443.000.000', luas: '150 m²', desc: 'Akses cluster baik.' },
+        B12: { name: 'B12', status: 'Tersedia', harga: 'Rp 445.000.000', luas: '150 m²', desc: 'Lebih privat.' },
+        B11: { name: 'B11', status: 'Tersedia', harga: 'Rp 444.000.000', luas: '150 m²', desc: 'Strategis untuk rumah mewah.' },
+        B10: { name: 'B10', status: 'Terjual', harga: 'Rp 442.000.000', luas: '150 m²', desc: 'Sudah dibooking.' },
+        C6: { name: 'C6', status: 'Tersedia', harga: 'Rp 446.000.000', luas: '150 m²', desc: 'Modern dan nyaman.' },
+        C5: { name: 'C5', status: 'Dipesan', harga: 'Rp 447.000.000', luas: '150 m²', desc: 'Area depan luas.' },
+        C9: { name: 'C9', status: 'Tersedia', harga: 'Rp 448.000.000', luas: '150 m²', desc: 'Cocok untuk keluarga.' },
+        C8: { name: 'C8', status: 'Tersedia', harga: 'Rp 449.000.000', luas: '150 m²', desc: 'Ideal untuk hunian nyaman.' },
+        C7: { name: 'C7', status: 'Terjual', harga: 'Rp 450.000.000', luas: '150 m²', desc: 'Sudah terjual.' },
+        E2: { name: 'E2', status: 'Tersedia', harga: 'Rp 451.000.000', luas: '150 m²', desc: 'Dekat area hijau.' },
+        E1: { name: 'E1', status: 'Tersedia', harga: 'Rp 452.000.000', luas: '150 m²', desc: 'Bagian depan cluster.' },
+        E5: { name: 'E5', status: 'Dipesan', harga: 'Rp 453.000.000', luas: '150 m²', desc: 'Cocok modern.' },
+        E4: { name: 'E4', status: 'Tersedia', harga: 'Rp 454.000.000', luas: '150 m²', desc: 'Kontemporer dan nyaman.' },
+        E3: { name: 'E3', status: 'Terjual', harga: 'Rp 455.000.000', luas: '150 m²', desc: 'Sudah terjual.' },
+        E7: { name: 'E7', status: 'Tersedia', harga: 'Rp 456.000.000', luas: '150 m²', desc: 'Akses lingkungan nyaman.' },
+        E6: { name: 'E6', status: 'Tersedia', harga: 'Rp 457.000.000', luas: '150 m²', desc: 'Tenang dan privat.' },
+        E12: { name: 'E12', status: 'Dipesan', harga: 'Rp 458.000.000', luas: '150 m²', desc: 'Privasi baik.' },
+        E8: { name: 'E8', status: 'Tersedia', harga: 'Rp 459.000.000', luas: '150 m²', desc: 'Tengah cluster nyaman.' },
+        D6: { name: 'D6', status: 'Tersedia', harga: 'Rp 460.000.000', luas: '150 m²', desc: 'Dekat area hijau.' },
+        D5: { name: 'D5', status: 'Dipesan', harga: 'Rp 461.000.000', luas: '150 m²', desc: 'Cocok untuk keluarga aktif.' },
+        D8: { name: 'D8', status: 'Tersedia', harga: 'Rp 462.000.000', luas: '150 m²', desc: 'Nyaman untuk dibangun.' },
+        D7: { name: 'D7', status: 'Terjual', harga: 'Rp 463.000.000', luas: '150 m²', desc: 'Sudah terjual.' },
+        C2: { name: 'C2', status: 'Tersedia', harga: 'Rp 464.000.000', luas: '150 m²', desc: 'Ideal hunian modern.' },
+        C1: { name: 'C1', status: 'Dipesan', harga: 'Rp 465.000.000', luas: '150 m²', desc: 'Posisi baik rumah 2 lantai.' },
+        C4: { name: 'C4', status: 'Tersedia', harga: 'Rp 466.000.000', luas: '150 m²', desc: 'Potensi tinggi.' },
+        C3: { name: 'C3', status: 'Tersedia', harga: 'Rp 467.000.000', luas: '150 m²', desc: 'Area tenang.' },
+        D2: { name: 'D2', status: 'Dipesan', harga: 'Rp 468.000.000', luas: '150 m²', desc: 'Cocok keluarga.' },
+        D1: { name: 'D1', status: 'Tersedia', harga: 'Rp 469.000.000', luas: '150 m²', desc: 'Sisi cluster lebih tenang.' },
+        D4: { name: 'D4', status: 'Tersedia', harga: 'Rp 470.000.000', luas: '150 m²', desc: 'Prospektif untuk dibangun.' },
+        D3: { name: 'D3', status: 'Terjual', harga: 'Rp 471.000.000', luas: '150 m²', desc: 'Sudah terjual.' }
+      };
+
+      const lots = document.querySelectorAll('.lot');
+      const nameEl = document.getElementById('name');
+      const statusEl = document.getElementById('status');
+      const hargaInput = document.getElementById('hargaInput');
+      const luasEl = document.getElementById('luas');
+      const descInput = document.getElementById('descInput');
+      const statusButtons = document.querySelectorAll('.status-btn');
+      const saveDetailsBtn = document.getElementById('saveDetailsBtn');
+      const saveFirebaseConfigBtn = document.getElementById('saveFirebaseConfigBtn');
+      const resetFirebaseConfigBtn = document.getElementById('resetFirebaseConfigBtn');
+      const firebaseStatusEl = document.getElementById('firebaseStatus');
+      const firebaseApiKeyInput = document.getElementById('firebaseApiKey');
+      const firebaseAuthDomainInput = document.getElementById('firebaseAuthDomain');
+      const firebaseDatabaseUrlInput = document.getElementById('firebaseDatabaseUrl');
+      const firebaseProjectIdInput = document.getElementById('firebaseProjectId');
+      const firebaseStorageBucketInput = document.getElementById('firebaseStorageBucket');
+      const firebaseMessagingSenderIdInput = document.getElementById('firebaseMessagingSenderId');
+      const firebaseAppIdInput = document.getElementById('firebaseAppId');
+      let selectedLotId = 'A1';
+      let firebaseConfig = loadFirebaseConfig();
+      let firebaseApp = null;
+      let firebaseDb = null;
+      let firebaseAuth = null;
+      let lotsRef = null;
+      let firebaseReady = false;
+
+      function loadFirebaseConfig() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY) || 'null');
+          if (saved) {
+            return { ...DEFAULT_FIREBASE_CONFIG, ...saved };
+          }
+        } catch (error) {
+          console.warn('Unable to load Firebase config:', error);
+        }
+
+        const initialConfig = { ...DEFAULT_FIREBASE_CONFIG };
+        localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(initialConfig));
+        return initialConfig;
+      }
+
+      function saveFirebaseConfig(config) {
+        localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(config));
+        firebaseConfig = { ...DEFAULT_FIREBASE_CONFIG, ...config };
+      }
+
+      function populateFirebaseForm() {
+        firebaseApiKeyInput.value = firebaseConfig.apiKey || '';
+        firebaseAuthDomainInput.value = firebaseConfig.authDomain || '';
+        firebaseDatabaseUrlInput.value = firebaseConfig.databaseURL || '';
+        firebaseProjectIdInput.value = firebaseConfig.projectId || '';
+        firebaseStorageBucketInput.value = firebaseConfig.storageBucket || '';
+        firebaseMessagingSenderIdInput.value = firebaseConfig.messagingSenderId || '';
+        firebaseAppIdInput.value = firebaseConfig.appId || '';
+      }
+
+      function initFirebase() {
+        const isConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
+        if (typeof firebase === 'undefined' || !isConfigured) {
+          firebaseStatusEl.textContent = 'Status: mode lokal. Isi konfigurasi Firebase untuk sinkronisasi real-time.';
+          firebaseReady = false;
+          firebaseApp = null;
+          firebaseDb = null;
+          firebaseAuth = null;
+          lotsRef = null;
+          return;
+        }
+
+        try {
+          firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+          firebaseDb = firebase.database(firebaseApp);
+          firebaseAuth = firebase.auth(firebaseApp);
+          lotsRef = firebaseDb.ref('lots');
+          firebaseReady = true;
+          firebaseStatusEl.textContent = 'Status: terhubung ke Firebase';
+
+          firebaseAuth.signInAnonymously().catch((error) => {
+            console.warn('Anonymous auth unavailable, continuing with database access:', error);
+          });
+
+          lotsRef.on('value', (snapshot) => {
+            const remoteData = snapshot.val() || {};
+            applyStoredData(remoteData);
+            renderLotAppearance(selectedLotId);
+            updateDetail(selectedLotId);
+          });
+
+          // Clean up old root keys from previous versions
+          firebaseDb.ref().once('value').then((snapshot) => {
+            const rootData = snapshot.val() || {};
+            const cleanup = {};
+            if (rootData && Object.prototype.hasOwnProperty.call(rootData, 'lastUpdated')) {
+              cleanup.lastUpdated = null;
+            }
+            if (rootData && Object.prototype.hasOwnProperty.call(rootData, 'updatedAt')) {
+              cleanup.updatedAt = null;
+            }
+            if (Object.keys(cleanup).length) {
+              return firebaseDb.ref().update(cleanup).catch((error) => {
+                console.warn('Failed to clean up old root keys:', error);
+              });
+            }
+            return Promise.resolve();
+          }).catch((error) => {
+            console.warn('Firebase root cleanup failed:', error);
+          });
+
+          lotsRef.once('value').then((snapshot) => {
+            if (!snapshot.exists()) {
+              return saveStoredData();
+            }
+            return Promise.resolve();
+          }).catch((error) => {
+            console.warn('Firebase initial sync failed:', error);
+            firebaseStatusEl.textContent = 'Status: Firebase terhubung, tetapi menulis data belum berhasil.';
+          });
+        } catch (error) {
+          console.warn('Firebase init failed:', error);
+          firebaseReady = false;
+          firebaseStatusEl.textContent = 'Status: mode lokal. Konfigurasi Firebase tidak valid.';
+        }
+      }
+
+      function getStoredData() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        } catch (error) {
+          return {};
+        }
+      }
+
+      function sanitizeForFirebase(value) {
+        if (value === undefined || value === null) {
+          return '';
+        }
+
+        if (typeof value === 'string') {
+          return value.trim() || '';
+        }
+
+        if (typeof value === 'number' || typeof value === 'boolean') {
+          return value;
+        }
+
+        if (Array.isArray(value)) {
+          return value.map((item) => sanitizeForFirebase(item));
+        }
+
+        if (typeof value === 'object') {
+          const result = {};
+          Object.entries(value).forEach(([key, childValue]) => {
+            const cleanValue = sanitizeForFirebase(childValue);
+            if (cleanValue !== undefined && cleanValue !== null) {
+              result[key] = cleanValue;
+            }
+          });
+          return result;
+        }
+
+        return String(value);
+      }
+
+      function buildPayload() {
+        const payload = {};
+        Object.keys(lotInfo).forEach((id) => {
+          const info = lotInfo[id] || {};
+          payload[id] = sanitizeForFirebase({
+            name: typeof info.name === 'string' ? info.name : id,
+            status: typeof info.status === 'string' && info.status.trim() ? info.status : 'Tersedia',
+            harga: typeof info.harga === 'string' ? info.harga : '',
+            luas: typeof info.luas === 'string' ? info.luas : '150 m²',
+            desc: typeof info.desc === 'string' ? info.desc : ''
+          });
+        });
+        return payload;
+      }
+
+      function saveStoredData() {
+        const payload = buildPayload();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+
+        if (!firebaseDb || !lotsRef) {
+          firebaseStatusEl.textContent = 'Status: data disimpan lokal, tetapi Firebase belum siap.';
+          return Promise.resolve();
+        }
+
+        const metadataPayload = sanitizeForFirebase({
+          lastUpdated: Date.now(),
+          updatedAt: new Date().toISOString()
+        });
+        const writePayload = sanitizeForFirebase({
+          lots: payload,
+          metadata: metadataPayload
+        });
+
+        console.log('Firebase write payload:', writePayload);
+        firebaseStatusEl.textContent = 'Status: sedang mengirim data ke Firebase...';
+
+        return Promise.all([
+          firebaseDb.ref('lots').set(payload),
+          firebaseDb.ref('metadata').set(metadataPayload)
+        ]).then(() => {
+          firebaseStatusEl.textContent = 'Status: data terkirim ke Firebase';
+        }).catch((error) => {
+          console.error('Firebase sync failed:', error);
+          firebaseStatusEl.textContent = 'Status: data disimpan lokal, tetapi gagal dikirim ke Firebase. Periksa browser console untuk detail.';
+
+          if (navigator.onLine) {
+            fetch(`${firebaseConfig.databaseURL}/.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(writePayload)
+            }).then((response) => {
+              if (response.ok) {
+                firebaseStatusEl.textContent = 'Status: data berhasil dikirim lewat fallback fetch';
+              } else {
+                response.text().then((text) => console.error('Fetch write failed:', text));
+              }
+            }).catch((fetchError) => {
+              console.error('Fetch fallback failed:', fetchError);
+            });
+          }
+        });
+      }
+
+      function applyStoredData(data) {
+        Object.entries(data).forEach(([id, value]) => {
+          if (!lotInfo[id]) return;
+          if (typeof value === 'string') {
+            lotInfo[id].status = value;
+          } else if (value && typeof value === 'object') {
+            if (Object.prototype.hasOwnProperty.call(value, 'name')) lotInfo[id].name = value.name;
+            if (Object.prototype.hasOwnProperty.call(value, 'status')) lotInfo[id].status = value.status;
+            if (Object.prototype.hasOwnProperty.call(value, 'harga')) lotInfo[id].harga = value.harga;
+            if (Object.prototype.hasOwnProperty.call(value, 'luas')) lotInfo[id].luas = value.luas;
+            if (Object.prototype.hasOwnProperty.call(value, 'desc')) lotInfo[id].desc = value.desc;
+          }
+        });
+      }
+
+      function updateDetail(id) {
+        const info = lotInfo[id];
+        nameEl.textContent = info.name;
+        statusEl.innerHTML = `<span class="pill ${info.status === 'Tersedia' ? 'available' : info.status === 'Dipesan' ? 'reserved' : 'sold'}">${info.status}</span>`;
+        hargaInput.value = info.harga;
+        luasEl.textContent = info.luas;
+        descInput.value = info.desc;
+        statusButtons.forEach((button) => {
+          button.classList.toggle('active', button.dataset.status === info.status);
+        });
+      }
+
+      function renderLotAppearance(activeId = selectedLotId) {
+        lots.forEach((lot) => {
+          const info = lotInfo[lot.id];
+          const isActive = lot.id === activeId;
+          lot.classList.toggle('is-active', isActive);
+
+          if (info.status === 'Tersedia') {
+            lot.setAttribute('fill', '#2563eb');
+            lot.setAttribute('stroke', '#1d4ed8');
+          } else if (info.status === 'Dipesan') {
+            lot.setAttribute('fill', '#f59e0b');
+            lot.setAttribute('stroke', '#d97706');
+          } else {
+            lot.setAttribute('fill', '#dc2626');
+            lot.setAttribute('stroke', '#b91c1c');
+          }
+          lot.setAttribute('stroke-width', '0.8');
+        });
+      }
+
+      function setLotStatus(status) {
+        if (!lotInfo[selectedLotId]) return;
+        lotInfo[selectedLotId].status = status;
+        saveStoredData();
+        updateDetail(selectedLotId);
+        renderLotAppearance(selectedLotId);
+      }
+
+      function saveSelectedLotDetails() {
+        if (!lotInfo[selectedLotId]) return;
+        lotInfo[selectedLotId].harga = hargaInput.value.trim() || lotInfo[selectedLotId].harga;
+        lotInfo[selectedLotId].desc = descInput.value.trim() || lotInfo[selectedLotId].desc;
+        saveStoredData();
+        updateDetail(selectedLotId);
+      }
+
+      lots.forEach((lot) => {
+        lot.addEventListener('click', () => {
+          selectedLotId = lot.id;
+          renderLotAppearance(selectedLotId);
+          updateDetail(selectedLotId);
+        });
+      });
+
+      statusButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          setLotStatus(button.dataset.status);
+        });
+      });
+
+      saveDetailsBtn.addEventListener('click', saveSelectedLotDetails);
+
+      populateFirebaseForm();
+      applyStoredData(getStoredData());
+      initFirebase();
+
+      saveFirebaseConfigBtn.addEventListener('click', () => {
+        const config = {
+          apiKey: firebaseApiKeyInput.value.trim(),
+          authDomain: firebaseAuthDomainInput.value.trim(),
+          databaseURL: firebaseDatabaseUrlInput.value.trim(),
+          projectId: firebaseProjectIdInput.value.trim(),
+          storageBucket: firebaseStorageBucketInput.value.trim(),
+          messagingSenderId: firebaseMessagingSenderIdInput.value.trim(),
+          appId: firebaseAppIdInput.value.trim()
+        };
+        saveFirebaseConfig(config);
+        initFirebase();
+      });
+
+      resetFirebaseConfigBtn.addEventListener('click', () => {
+        localStorage.removeItem(FIREBASE_CONFIG_STORAGE_KEY);
+        firebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
+        populateFirebaseForm();
+        initFirebase();
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch((error) => {
+            console.warn('Service worker failed:', error);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
