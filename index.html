@@ -2,7 +2,7 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#2563eb" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -79,13 +79,17 @@
         border-radius: 16px;
         background: #f8fafc;
         padding: 8px;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
       }
 
       svg {
         width: 100%;
+        min-width: 1020px;
+        max-width: none;
         height: auto;
         display: block;
-        touch-action: manipulation;
+        touch-action: auto;
       }
 
       .lot {
@@ -203,7 +207,7 @@
     <div class="app">
       <div class="header">
         <h1>Siteplan Mobile</h1>
-        <p>GSM.</p>
+        <p>GOVAN SURYA MITRA.</p>
       </div>
 
       <div class="card">
@@ -215,8 +219,13 @@
       </div>
 
       <div class="card">
+        <div class="map-controls">
+          <button id="zoomOutBtn" class="zoom-btn">-</button>
+          <button id="zoomResetBtn" class="zoom-btn">100%</button>
+          <button id="zoomInBtn" class="zoom-btn">+</button>
+        </div>
         <div class="map-wrap">
-          <svg viewBox="0 0 1020 721" aria-label="Siteplan kavling mobile">
+          <svg id="siteplanSvg" viewBox="0 0 1020 721" aria-label="Siteplan kavling mobile">
             <g id="g1">
               <rect class="lot" id="A1" width="43.423" height="69.387" x="671.337" y="596.629" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
               <rect class="lot" id="A2" width="43.423" height="69.387" x="627.460" y="596.665" fill="#1f2937" stroke="#64748b" stroke-width="0.8"></rect>
@@ -646,6 +655,35 @@
       });
 
       saveDetailsBtn.addEventListener('click', saveSelectedLotDetails);
+
+      const zoomInBtn = document.getElementById('zoomInBtn');
+      const zoomOutBtn = document.getElementById('zoomOutBtn');
+      const zoomResetBtn = document.getElementById('zoomResetBtn');
+      const siteplanSvg = document.getElementById('siteplanSvg');
+      let currentZoom = 1;
+
+      function updateSvgZoom() {
+        siteplanSvg.style.transform = `scale(${currentZoom})`;
+        siteplanSvg.style.transformOrigin = 'top left';
+        zoomResetBtn.textContent = `${Math.round(currentZoom * 100)}%`;
+      }
+
+      zoomInBtn.addEventListener('click', () => {
+        currentZoom = Math.min(currentZoom + 0.2, 2.4);
+        updateSvgZoom();
+      });
+
+      zoomOutBtn.addEventListener('click', () => {
+        currentZoom = Math.max(currentZoom - 0.2, 0.6);
+        updateSvgZoom();
+      });
+
+      zoomResetBtn.addEventListener('click', () => {
+        currentZoom = 1;
+        updateSvgZoom();
+      });
+
+      updateSvgZoom();
 
       applyStoredData(getStoredData());
       initFirebase();
