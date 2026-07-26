@@ -85,11 +85,17 @@
 
       svg {
         width: 100%;
-        min-width: 1020px;
         max-width: none;
         height: auto;
         display: block;
         touch-action: auto;
+        transform-origin: top left;
+      }
+
+      .lot {
+        stroke: #000;
+        stroke-width: 2;
+        stroke-linejoin: round;
       }
 
       .lot {
@@ -671,12 +677,12 @@
       }
 
       zoomInBtn.addEventListener('click', () => {
-        currentZoom = Math.min(currentZoom + 0.2, 2.4);
+        currentZoom = Math.min(currentZoom * 1.15, 4);
         updateSvgZoom();
       });
 
       zoomOutBtn.addEventListener('click', () => {
-        currentZoom = Math.max(currentZoom - 0.2, 0.6);
+        currentZoom = Math.max(currentZoom / 1.15, 0.5);
         updateSvgZoom();
       });
 
