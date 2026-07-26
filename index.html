@@ -612,15 +612,17 @@
 
           if (info.status === 'Tersedia') {
             lot.setAttribute('fill', '#2563eb');
-            lot.setAttribute('stroke', '#1d4ed8');
           } else if (info.status === 'Dipesan') {
             lot.setAttribute('fill', '#f59e0b');
-            lot.setAttribute('stroke', '#d97706');
           } else {
             lot.setAttribute('fill', '#dc2626');
-            lot.setAttribute('stroke', '#b91c1c');
           }
-          lot.setAttribute('stroke-width', '0.8');
+
+          lot.setAttribute('stroke', '#000000');
+          lot.setAttribute('stroke-width', isActive ? '1.8' : '1.4');
+          lot.setAttribute('stroke-linejoin', 'round');
+          lot.setAttribute('stroke-linecap', 'square');
+          lot.setAttribute('stroke-opacity', '1');
         });
       }
 
